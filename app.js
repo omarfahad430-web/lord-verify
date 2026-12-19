@@ -18,9 +18,17 @@ m=u.match(/^https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/blob\/([a-f0-9]{40})\/([\w
 m=u.match(/^https:\/\/gist\.github\.com\/([\w-]+\/[a-f0-9]{32})\/([a-f0-9]{40})\/([\w-]+\.py)$/);if(m)return 'https://gist.githubusercontent.com/'+m[1]+'/raw/'+m[2]+'/'+m[3];stop(bad)}
 async function get(url,limit,signal){
 let r=await fetch(url,{credentials:'omit',cache:'no-store',redirect:'error',signal});if(r.status!==200)stop('GitHub HTTP '+r.status+' · '+t('Check public access or request limits.','تحقق من إتاحة الرابط أو حدود الطلبات.'));
+const mime=(r.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase()
+if(limit===524288?mime!=='text/plain':mime!=='application/json')stop(t('Unexpected response type.','نوع الاستجابة غير متوقع.'))
 let reader=r.body.getReader(),arr=[],len=0;
 while(true){let {done,value}=await reader.read();if(done)break;len+=value.length;if(len>limit){await reader.cancel();stop(t('Response exceeds size limit.','تجاوز الملف حد الحجم.'))}arr.push(value)}
 return new Blob(arr).arrayBuffer()}
+function validPR(j,u){
+ if(!j||typeof j.html_url!=='string'||j.html_url.toLowerCase()!==u.toLowerCase()||!Number.isSafeInteger(j.number)||!u.endsWith('/'+j.number)||typeof j.merged!=='boolean'||!['open','closed'].includes(j.state))return false;
+ if(!j.merged)return j.merged_at===null;
+ const z=j.merged_at;
+ return j.state==='closed'&&typeof z==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(z)&&Number.isFinite(Date.parse(z))&&new Date(z).toISOString()===z.slice(0,-1)+'.000Z'
+}
 function display(status,detail,color){$('status').textContent=status;$('detail').textContent=detail;$('result').style.setProperty('--tone',color);$('evidence').hidden=!data;$('result').hidden=false;$('result').scrollIntoView({block:'nearest'})}
 $('go').onclick=async()=>{
 reset();const start=performance.now(),file=lines(),u=$('url').value.trim().replace(/\/$/,''),ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),18000);
@@ -32,11 +40,11 @@ if(file&&!/^(0|[1-9]\d{0,5})$/.test(expected))stop(t('Enter a whole number from 
 if(file)expected=Number(expected);
 let bytes=await get(endpoint,file?524288:2097152,ctrl.signal),text=new TextDecoder('utf-8',{fatal:true}).decode(bytes),actual,mergedAt;
 if(file){if(text.includes('\0'))stop(t('Binary content.','ملف ثنائي.'));text=text.replace(/\r\n?/g,'\n');actual=(text.match(/\n/g)||[]).length+Number(!!text&&!text.endsWith('\n'))}
-else{let j=JSON.parse(text);if(j.html_url?.toLowerCase()!==u.toLowerCase()||!u.endsWith('/'+j.number)||typeof j.merged!=='boolean'||(j.merged?!Number.isFinite(Date.parse(j.merged_at)):j.merged_at!==null))stop(t('Inconsistent metadata.','بيانات غير متسقة.'));actual=j.merged;mergedAt=j.merged_at}
+else{let j=JSON.parse(text);if(!validPR(j,u))stop(t('Inconsistent metadata.','بيانات غير متسقة.'));actual=j.merged;mergedAt=j.merged_at}
 const match=expected===actual,at=new Date().toISOString(),fmt=v=>file?String(v):v?t('Merged','مدموج'):t('Not merged','غير مدموج');
 const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
 secs=((performance.now()-start)/1000).toFixed(2);
-data={product:'LORD VERIFY Web Beta 01',scope:file?'Physical lines including blanks and comments':'GitHub merge status only',u,endpoint,expected,actual,mergedAt,verdict:match?'Verified':'Contradicted',checkedUTC:at,responseSHA256:digest,requestSeconds:Number(secs)};
+data={product:'LORD VERIFY Web Beta 02',scope:file?'Physical lines including blanks and comments':'GitHub merge status only',u,endpoint,expected,actual,mergedAt,verdict:match?'Verified':'Contradicted',checkedUTC:at,responseSHA256:digest,requestSeconds:Number(secs)};
 $('original').href=u;$('source').href=endpoint;
 window.pilot?.(match?'verified':'contradicted',file,performance.now()-start,u===(file?src:pr));display(match?t('Verified','مؤكد'):t('Contradicted','متناقض'),t('Claim: ','الادعاء: ')+fmt(expected)+'\n'+t('Observed: ','النتيجة: ')+fmt(actual)+(mergedAt?'\n'+t('Merged at: ','تاريخ الدمج: ')+mergedAt:'')+'\n'+t('Checked: ','وقت الفحص: ')+at+'\n'+t('Request: ','مدة الطلب: ')+secs+t(' s',' ثانية'),match?'#29f5c5':'#ff9487')
 }catch(e){window.pilot?.('unverified',file,performance.now()-start,u===(file?src:pr));display(t('Unverified','غير محسوم'),e.constructor===Error?e.message:t('Unable to read GitHub data. Check connectivity, access or encoding.','تعذّرت قراءة البيانات. تحقق من الاتصال والإتاحة والترميز.'),'#ffce7a')}

@@ -1,4 +1,4 @@
-# LORD VERIFY · Web Beta 01
+# LORD VERIFY · Web Beta 02
 
 [Open the free web check](https://omarfahad430-web.github.io/lord-verify/) · [Feedback on X](https://x.com/LordAIEvidence)
 
@@ -14,3 +14,5 @@ Use two pairs of comparable unfamiliar PRs. Check one pair manually and the othe
 
 ## Privacy
 The site is hosted by GitHub Pages. GitHub receives network data including IP and requested paths. Use public links only. Consent enables aggregated counts of page loads, coarse source, checks by category, verdict, duration and report requests. Browser choice and visit time expire after 30 days. The intake service receives network metadata. Project URLs, content and visitor identifiers are excluded from the event payload. Totals cover the last 30 days. Older totals are removed with new activity. Change your choice on the page. Reports stay on your device unless you share them. X handles feedback according to its policies. Do not post confidential information.
+
+[Privacy and support](https://omarfahad430-web.github.io/lord-verify/privacy.html)
