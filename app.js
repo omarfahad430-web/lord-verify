@@ -1,3 +1,4 @@
+/*! © 2026 LORD VERIFY • All rights reserved. See NOTICE.txt. */
 'use strict';
 const $=id=>document.getElementById(id),pr='https://github.com/PrefectHQ/prefect/pull/24420',src='https://gist.github.com/karpathy/8627fe009c40f57531cb18360106ce95/2d7d2d2c9b32b27282bb572ca72224f5c3d5c120/microgpt.py';
 let ar=navigator.language.startsWith('ar'),data,secs;

@@ -1,3 +1,4 @@
+/*! © 2026 LORD VERIFY • All rights reserved. See NOTICE.txt. */
 'use strict';
 window.pilot=(()=>{
 const endpoint='https://lord-verify-pilot-metrics.zorro352.chatgpt.site/event',key='lv.web.metrics.1',box=document.getElementById('consent'),edit=document.getElementById('privacyToggle'),dry=location.search==='?test=1';
